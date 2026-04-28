@@ -7,10 +7,10 @@ class MessageExtractor:
         self.DELIMITER = 255
 
     def extract_with_analysis(self, img):
-
         flat = img.flatten()
         bits = ""
         steps = []
+        message = ""
 
         for val in flat:
             bits += format(val & 0x0F, '04b')
@@ -21,24 +21,33 @@ class MessageExtractor:
 
                 val_int = int(byte, 2)
 
+                # 🔥 STOP at delimiter
+                if val_int == self.DELIMITER:
+                    return {
+                        "message": message,
+                        "message_length": len(message),
+                        "pixels_processed": len(flat),
+                        "bytes_found": len(message),
+                        "extraction_steps": steps
+                    }
+
+                char = chr(val_int) if 32 <= val_int <= 126 else ''
+
+                message += char
+
                 steps.append({
                     "byte_binary": byte,
                     "byte_decimal": val_int,
-                    "character": chr(val_int) if 32 <= val_int <= 126 else f"[{val_int}]"
+                    "character": char
                 })
 
-                if val_int == self.DELIMITER:
-                    break
-
-        msg = ''.join([s['character'] for s in steps if s['character'] != '[255]'])
-
         return {
-            "message": msg,
-            "message_length": len(msg),
+            "message": message,
+            "message_length": len(message),
             "pixels_processed": len(flat),
-            "bytes_found": len(msg),
+            "bytes_found": len(message),
             "extraction_steps": steps
-        }
+    }
 
 
 class ExtractionAnalyzer:
